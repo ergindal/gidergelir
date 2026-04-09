@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Gider Takibi</title>
+
+<!-- PWA: iOS -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Giderlerim">
+<meta name="theme-color" content="#1c1917">
+
+<!-- PWA: Android manifest (inline) -->
+<link rel="manifest" href="data:application/manifest+json,{
+  %22name%22:%22Gider%20Takibi%22,
+  %22short_name%22:%22Giderlerim%22,
+  %22start_url%22:%22.%22,
+  %22display%22:%22standalone%22,
+  %22background_color%22:%22%231c1917%22,
+  %22theme_color%22:%22%231c1917%22,
+  %22icons%22:[{%22src%22:%22https://fav.farm/%F0%9F%A7%BE%22,%22sizes%22:%22512x512%22,%22type%22:%22image/png%22}]
+}">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f4f0; color: #1c1917; max-width: 480px; margin: 0 auto; padding-bottom: 100px; min-height: 100vh; }
+
+  .header { background: #1c1917; color: #fff; padding: 20px 20px 16px; }
+  .header-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+  .baslik { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+  .kayit-say { font-size: 11px; color: #a8a29e; }
+  .ozet-kartlar { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .ozet-kart { border-radius: 10px; padding: 10px 12px; }
+  .ozet-kart.nakit { background: rgba(22,163,74,0.25); }
+  .ozet-kart.kk { background: rgba(37,99,235,0.25); }
+  .ozet-kart.toplam { background: rgba(255,255,255,0.12); }
+  .ozet-etiket { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 3px; }
+  .ozet-etiket.nakit { color: #86efac; }
+  .ozet-etiket.kk { color: #93c5fd; }
+  .ozet-etiket.toplam { color: #a8a29e; }
+  .ozet-rakam { font-size: 15px; font-weight: 700; letter-spacing: -0.5px; }
+
+  .sekmeler { display: flex; background: #fff; border-bottom: 1px solid #ebe9e4; }
+  .sekme { flex: 1; padding: 12px 8px; text-align: center; font-size: 13px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; color: #a8a29e; transition: all 0.15s; }
+  .sekme.aktif { color: #1c1917; border-bottom-color: #1c1917; }
+  .sekme.nakit.aktif { color: #16a34a; border-bottom-color: #16a34a; }
+  .sekme.kk.aktif { color: #2563eb; border-bottom-color: #2563eb; }
+
+  .filtre-scroll { display: flex; gap: 8px; padding: 10px 16px; overflow-x: auto; background: #fff; border-bottom: 1px solid #ebe9e4; scrollbar-width: none; }
+  .filtre-scroll::-webkit-scrollbar { display: none; }
+  .filtre-btn { border: 1px solid #e5e3de; border-radius: 20px; padding: 5px 12px; font-size: 11px; cursor: pointer; white-space: nowrap; background: #fff; color: #78716c; font-family: inherit; font-weight: 500; }
+  .filtre-btn.aktif { background: #1c1917; color: #fff; border-color: transparent; }
+
+  .liste { padding: 8px 0; }
+  .bos-kutu { text-align: center; padding: 60px 20px; color: #aaa; }
+  .gun-baslik { display: flex; justify-content: space-between; padding: 14px 20px 6px; font-size: 11px; color: #a8a29e; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+  .kart { display: flex; align-items: center; gap: 12px; background: #fff; margin: 0 12px 6px; border-radius: 12px; padding: 12px 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .kart-ikon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .kart-orta { flex: 1; min-width: 0; }
+  .kart-urun { font-size: 14px; font-weight: 600; color: #1c1917; margin-bottom: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kart-alt { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+  .kat-badge { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 4px; }
+  .odeme-badge { font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+  .odeme-badge.nakit { background: #dcfce7; color: #16a34a; }
+  .odeme-badge.kk { background: #dbeafe; color: #2563eb; }
+  .adet-tag { font-size: 10px; color: #a8a29e; }
+  .kart-sag { text-align: right; flex-shrink: 0; }
+  .kart-fiyat { font-size: 15px; font-weight: 700; }
+  .kart-birim { font-size: 10px; color: #a8a29e; margin-top: 2px; }
+  .sil-btn { background: none; border: none; color: #d4d0ca; font-size: 20px; cursor: pointer; padding: 0; line-height: 1; margin-top: 4px; display: block; margin-left: auto; }
+
+  .fab { position: fixed; bottom: 28px; right: 24px; width: 58px; height: 58px; border-radius: 50%; background: #1c1917; color: #fff; border: none; font-size: 30px; cursor: pointer; box-shadow: 0 4px 20px rgba(0,0,0,0.25); display: flex; align-items: center; justify-content: center; z-index: 50; }
+  .cikti-btn { position: fixed; bottom: 28px; left: 24px; background: #fff; color: #1c1917; border: 1.5px solid #1c1917; border-radius: 24px; padding: 0 18px; height: 46px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; box-shadow: 0 2px 10px rgba(0,0,0,0.1); z-index: 50; }
+
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
+  .overlay.gizle { display: none; }
+  .modal { background: #fff; border-radius: 20px 20px 0 0; padding: 24px 20px 40px; width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto; }
+  .modal-baslik { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .modal-alt { font-size: 12px; color: #a8a29e; margin-bottom: 16px; }
+  .label { display: block; font-size: 11px; color: #a8a29e; margin-bottom: 6px; margin-top: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+  .input { width: 100%; border: 1.5px solid #e5e3de; border-radius: 10px; padding: 12px 14px; font-size: 15px; font-family: inherit; outline: none; background: #fafaf8; color: #1c1917; }
+  .input:focus { border-color: #1c1917; background: #fff; }
+
+  .odeme-sec { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+  .odeme-btn { border: 2px solid #e5e3de; border-radius: 12px; padding: 14px 10px; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; background: #fafaf8; color: #78716c; font-size: 13px; font-weight: 600; transition: all 0.15s; }
+  .odeme-btn.nakit.aktif { background: #f0fdf4; border-color: #16a34a; color: #16a34a; }
+  .odeme-btn.kk.aktif { background: #eff6ff; border-color: #2563eb; color: #2563eb; }
+
+  .kat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px; }
+  .kat-btn { border: 2px solid transparent; border-radius: 10px; padding: 10px 4px; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px; background: #f5f4f2; color: #555; font-size: 11px; }
+  .row2 { display: flex; gap: 10px; }
+  .row2 > div { flex: 1; }
+  .row2 > div:last-child { flex: 2; }
+  .onizleme { margin-top: 10px; padding: 10px 14px; background: #f0fdf4; border-radius: 8px; font-size: 13px; color: #16a34a; }
+  .kaydet-btn { margin-top: 20px; width: 100%; background: #1c1917; color: #fff; border: none; border-radius: 12px; padding: 16px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .kaydet-btn:disabled { opacity: 0.4; }
+
+  .sil-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200; display: flex; align-items: center; justify-content: center; }
+  .sil-overlay.gizle { display: none; }
+  .sil-modal { background: #fff; border-radius: 16px; padding: 24px 20px; width: 80%; max-width: 320px; text-align: center; }
+  .sil-modal p { margin-bottom: 16px; font-size: 15px; }
+  .sil-btnler { display: flex; gap: 10px; }
+  .iptal-btn { flex: 1; padding: 12px; border: 1.5px solid #e5e3de; border-radius: 10px; background: #fff; cursor: pointer; font-family: inherit; font-size: 14px; }
+  .sil-onayla { flex: 1; padding: 12px; border: none; border-radius: 10px; background: #dc2626; color: #fff; cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 600; }
+
+  /* YAZDIR */
+  .print-bolum { display: none; }
+  @media print {
+    @page { size: A4 landscape; margin: 10mm; }
+    body { background: #fff; max-width: 100%; padding: 0; font-size: 9px; }
+    .header, .sekmeler, .filtre-scroll, .liste, .fab, .overlay, .sil-overlay, #install-banner, #ios-tip, #bildirim { display: none !important; }
+    div[style*="display:flex;gap:8px;padding:10px"] { display: none !important; }
+    .print-bolum { display: block !important; }
+    .pt { font-family: Arial, sans-serif; font-size: 9px; color: #000; padding: 8px; }
+    .pt-ust { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 10px; }
+    .pt-logo { font-size: 14px; font-weight: 700; }
+    .pt-tarih { font-size: 8px; color: #555; text-align: right; }
+    .pt-ozet { display: flex; gap: 8px; margin-bottom: 12px; }
+    .pt-ozet-kart { border: 1px solid #ccc; border-radius: 4px; padding: 5px 8px; flex: 1; }
+    .pt-ozet-kart.gt { border: 2px solid #000; }
+    .pt-ozet-etiket { font-size: 7px; color: #555; text-transform: uppercase; letter-spacing: 0.05em; }
+    .pt-ozet-rakam { font-size: 13px; font-weight: 700; margin-top: 1px; }
+    .pt-section { margin-bottom: 14px; page-break-inside: avoid; }
+    .pt-section-baslik { font-size: 10px; font-weight: 700; border-bottom: 2px solid #000; padding-bottom: 3px; margin-bottom: 5px; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    col.col-tarih { width: 12%; }
+    col.col-urun  { width: 38%; }
+    col.col-kat   { width: 14%; }
+    col.col-adet  { width: 8%; }
+    col.col-birim { width: 13%; }
+    col.col-top   { width: 15%; }
+    th { background: #f0f0f0; padding: 4px 5px; text-align: left; border: 1px solid #ccc; font-size: 8px; }
+    td { padding: 3px 5px; border: 1px solid #e0e0e0; font-size: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    tr:nth-child(even) td { background: #fafafa; }
+    .r { text-align: right; }
+    .bold { font-weight: 700; }
+    .toplam-row td { background: #f0f0f0 !important; font-weight: 700; border-top: 2px solid #000; font-size: 9px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <span class="baslik">giderlerim</span>
+    <span class="kayit-say" id="kayit-say">0 kayıt</span>
+  </div>
+  <div class="ozet-kartlar">
+    <div class="ozet-kart nakit">
+      <div class="ozet-etiket nakit">💵 Nakit</div>
+      <div class="ozet-rakam" id="nakit-top">₺0</div>
+    </div>
+    <div class="ozet-kart kk">
+      <div class="ozet-etiket kk">💳 Kredi K.</div>
+      <div class="ozet-rakam" id="kk-top">₺0</div>
+    </div>
+    <div class="ozet-kart toplam">
+      <div class="ozet-etiket toplam">Toplam</div>
+      <div class="ozet-rakam" id="genel-top">₺0</div>
+    </div>
+  </div>
+</div>
+
+<div class="sekmeler">
+  <div class="sekme aktif" id="s-tumu" onclick="sekme('tumu')">🗂 Tümü</div>
+  <div class="sekme nakit" id="s-nakit" onclick="sekme('nakit')">💵 Nakit</div>
+  <div class="sekme kk" id="s-kk" onclick="sekme('kk')">💳 Kredi K.</div>
+</div>
+<div class="filtre-scroll" id="filtre-row"></div>
+<div class="liste" id="liste"></div>
+
+<!-- Yazdırma bölümü -->
+<div class="print-bolum" id="print-bolum"></div>
+
+<div style="display:flex;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid #ebe9e4;">
+  <button onclick="yedekle()" style="flex:1;padding:9px 4px;border:1.5px solid #1c1917;border-radius:10px;background:#fff;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;">⬇️ Yedeği İndir</button>
+  <label style="flex:1;padding:9px 4px;border:1.5px solid #16a34a;border-radius:10px;background:#f0fdf4;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;text-align:center;color:#16a34a;display:flex;align-items:center;justify-content:center;">
+    ⬆️ Yedeği Yükle
+    <input type="file" accept=".json" onchange="yedekYukle(event)" style="display:none">
+  </label>
+  <button onclick="yazdir()" style="flex:1;padding:9px 4px;border:1.5px solid #78716c;border-radius:10px;background:#fff;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;color:#78716c;">🖨 Çıktı Al</button>
+</div>
+<div style="padding:8px 12px;background:#fff;border-bottom:1px solid #ebe9e4;display:flex;align-items:center;justify-content:space-between;">
+  <div id="gh-durum" style="font-size:12px;color:#a8a29e">⚙️ GitHub yedekleme ayarlanmadı</div>
+  <button onclick="ghModalAc()" style="border:none;background:none;font-size:12px;font-weight:600;color:#2563eb;cursor:pointer;padding:4px 8px;">Ayarla →</button>
+</div>
+
+<div id="bildirim" style="display:none;position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#16a34a;color:#fff;padding:10px 20px;border-radius:10px;font-size:13px;font-weight:600;z-index:999;box-shadow:0 4px 16px rgba(0,0,0,0.2)"></div>
+
+<button class="fab" onclick="modalAc()">+</button>
+
+<!-- EKLE MODAL -->
+<div class="overlay gizle" id="ekle-ov" onclick="modalKapat()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-baslik">Yeni Gider</div>
+    <div class="modal-alt">Ödeme tipini seçin</div>
+    <div class="odeme-sec">
+      <button class="odeme-btn nakit aktif" id="ob-nakit" onclick="odemeSec('nakit')">
+        <span style="font-size:24px">💵</span><span>Nakit</span>
+      </button>
+      <button class="odeme-btn kk" id="ob-kk" onclick="odemeSec('kk')">
+        <span style="font-size:24px">💳</span><span>Kredi Kartı</span>
+      </button>
+    </div>
+    <label class="label">Ürün / Açıklama</label>
+    <input class="input" id="f-urun" placeholder="örn. Ekmek, Su faturası…" oninput="onizle()">
+    <label class="label">Kategori</label>
+    <div class="kat-grid" id="kat-grid"></div>
+    <div class="row2">
+      <div><label class="label">Adet</label><input class="input" id="f-adet" type="number" min="1" value="1" oninput="onizle()"></div>
+      <div><label class="label">Birim Fiyat (₺)</label><input class="input" id="f-fiyat" type="number" step="0.01" placeholder="0.00" oninput="onizle()"></div>
+    </div>
+    <div class="onizleme" id="onizleme" style="display:none">Toplam: <strong id="onizleme-t"></strong></div>
+    <label class="label">Tarih</label>
+    <input class="input" id="f-tarih" type="date">
+    <button class="kaydet-btn" id="kaydet-btn" onclick="kaydet()" disabled>Kaydet</button>
+  </div>
+</div>
+
+<!-- SİL ONAY -->
+<div class="sil-overlay gizle" id="sil-ov" onclick="silIptal()">
+  <div class="sil-modal" onclick="event.stopPropagation()">
+    <p>Bu kaydı silmek istiyor musunuz?</p>
+    <div class="sil-btnler">
+      <button class="iptal-btn" onclick="silIptal()">İptal</button>
+      <button class="sil-onayla" onclick="silOnayla()">Sil</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const KATS = [
+  {ad:"Market",emoji:"🛒",renk:"#16a34a"},{ad:"Fatura",emoji:"📄",renk:"#dc2626"},
+  {ad:"Ulaşım",emoji:"🚌",renk:"#2563eb"},{ad:"Sağlık",emoji:"💊",renk:"#9333ea"},
+  {ad:"Giyim",emoji:"👕",renk:"#db2777"},{ad:"Yemek",emoji:"🍽️",renk:"#ea580c"},
+  {ad:"Eğlence",emoji:"🎬",renk:"#0891b2"},{ad:"Diğer",emoji:"📦",renk:"#78716c"},
+];
+let G = JSON.parse(localStorage.getItem("gider-v3")||"[]");
+let selKat="Market", selOdeme="nakit", aktifSekme="tumu", filterKat="Tümü", silId=null;
+
+const bugun=()=>new Date().toISOString().split("T")[0];
+const fmt=(n)=>Number(n).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtK=(n)=>n>=1000?(n/1000).toFixed(1)+"B":fmt(n);
+const katBul=(ad)=>KATS.find(k=>k.ad===ad)||KATS[7];
+// GitHub ayarları
+const GH_KEY = "gh-ayarlar";
+let ghAyar = JSON.parse(localStorage.getItem(GH_KEY)||"{}");
+// {token, owner, repo, sha}
+
+const saveLocal = () => localStorage.setItem("gider-v3", JSON.stringify(G));
+
+async function githubYaz(sessiz) {
+  if (!ghAyar.token || !ghAyar.owner || !ghAyar.repo) return;
+  const icerik = JSON.stringify({versiyon:1, tarih:new Date().toISOString(), kayitlar:G}, null, 2);
+  const b64 = btoa(unescape(encodeURIComponent(icerik)));
+  const url = `https://api.github.com/repos/${ghAyar.owner}/${ghAyar.repo}/contents/gider-yedek.json`;
+  try {
+    // Mevcut sha al
+    const getRes = await fetch(url, {headers:{"Authorization":"token "+ghAyar.token,"Accept":"application/vnd.github.v3+json"}});
+    let sha = ghAyar.sha;
+    if (getRes.ok) { const d = await getRes.json(); sha = d.sha; ghAyar.sha = sha; localStorage.setItem(GH_KEY, JSON.stringify(ghAyar)); }
+    // Yaz
+    const putRes = await fetch(url, {
+      method:"PUT",
+      headers:{"Authorization":"token "+ghAyar.token,"Accept":"application/vnd.github.v3+json","Content-Type":"application/json"},
+      body: JSON.stringify({message:"Gider yedek "+new Date().toLocaleDateString("tr-TR"), content:b64, ...(sha?{sha}:{})})
+    });
+    if (putRes.ok) { if(!sessiz) bildir("✅ GitHub'a yedeklendi!"); }
+    else { if(!sessiz) bildir("❌ GitHub hatası: "+(putRes.status), "#dc2626"); }
+  } catch(e) { if(!sessiz) bildir("❌ Bağlantı hatası", "#dc2626"); }
+}
+
+async function save(sessiz) {
+  saveLocal();
+  await githubYaz(sessiz);
+}
+const tarihStr=(str)=>{
+  const d=new Date(str),t=new Date(),dun=new Date();dun.setDate(t.getDate()-1);
+  if(d.toDateString()===t.toDateString())return"Bugün";
+  if(d.toDateString()===dun.toDateString())return"Dün";
+  return d.toLocaleDateString("tr-TR",{day:"numeric",month:"short",year:"numeric"});
+};
+
+function kaydet(){
+  const urun=document.getElementById("f-urun").value.trim();
+  const fiyat=parseFloat(document.getElementById("f-fiyat").value);
+  const adet=parseFloat(document.getElementById("f-adet").value)||1;
+  const tarih=document.getElementById("f-tarih").value||bugun();
+  if(!urun||!fiyat)return;
+  G.unshift({id:Date.now().toString(),urun,kategori:selKat,odeme:selOdeme,adet,fiyat,tarih});
+  saveLocal(); modalKapat(); render(); save(true);
+}
+function silSor(id){silId=id;document.getElementById("sil-ov").classList.remove("gizle");}
+function silIptal(){silId=null;document.getElementById("sil-ov").classList.add("gizle");}
+function silOnayla(){G=G.filter(g=>g.id!==silId);saveLocal();silIptal();render();save(true);}
+
+function modalAc(){
+  document.getElementById("f-urun").value="";
+  document.getElementById("f-fiyat").value="";
+  document.getElementById("f-adet").value="1";
+  document.getElementById("f-tarih").value=bugun();
+  document.getElementById("onizleme").style.display="none";
+  document.getElementById("kaydet-btn").disabled=true;
+  selKat="Market";selOdeme="nakit";
+  renderKatGrid();renderOdeme();
+  document.getElementById("ekle-ov").classList.remove("gizle");
+  setTimeout(()=>document.getElementById("f-urun").focus(),100);
+}
+function modalKapat(){document.getElementById("ekle-ov").classList.add("gizle");}
+
+function odemeSec(t){selOdeme=t;renderOdeme();}
+function renderOdeme(){
+  document.getElementById("ob-nakit").className="odeme-btn nakit"+(selOdeme==="nakit"?" aktif":"");
+  document.getElementById("ob-kk").className="odeme-btn kk"+(selOdeme==="kk"?" aktif":"");
+}
+function onizle(){
+  const u=document.getElementById("f-urun").value.trim();
+  const p=parseFloat(document.getElementById("f-fiyat").value);
+  const a=parseFloat(document.getElementById("f-adet").value)||1;
+  document.getElementById("kaydet-btn").disabled=!u||!p;
+  const ov=document.getElementById("onizleme");
+  if(p>0){ov.style.display="block";document.getElementById("onizleme-t").textContent="₺"+fmt(p*a);}
+  else ov.style.display="none";
+}
+function renderKatGrid(){
+  document.getElementById("kat-grid").innerHTML=KATS.map(k=>`
+    <button class="kat-btn" onclick="katSec('${k.ad}')"
+      style="${selKat===k.ad?`background:${k.renk};color:#fff;border-color:${k.renk}`:''}">
+      <span style="font-size:18px">${k.emoji}</span><span>${k.ad}</span>
+    </button>`).join("");
+}
+function katSec(ad){selKat=ad;renderKatGrid();}
+function sekme(s){aktifSekme=s;filterKat="Tümü";render();}
+function filtreSec(k){filterKat=k;render();}
+
+function bildir(msg, renk) {
+  const el = document.getElementById('bildirim');
+  el.textContent = msg;
+  el.style.background = renk || '#16a34a';
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 2500);
+}
+
+function yedekle() {
+  if (!G.length) { bildir('Yedeklenecek kayıt yok', '#78716c'); return; }
+  const tarih = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+  const blob = new Blob([JSON.stringify({versiyon:1, tarih: new Date().toISOString(), kayitlar: G}, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'gider-yedek-' + tarih + '.json';
+  a.click();
+  bildir('✅ Yedek indirildi!');
+}
+
+function yedekYukle(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      const kayitlar = data.kayitlar || data;
+      if (!Array.isArray(kayitlar)) throw new Error();
+      if (!confirm(kayitlar.length + ' kayıt yüklenecek. Mevcut veriler silinecek. Devam?')) return;
+      G = kayitlar;
+      saveLocal(); render(); save(true);
+      bildir('✅ ' + kayitlar.length + ' kayıt yüklendi!');
+    } catch {
+      bildir('❌ Geçersiz yedek dosyası', '#dc2626');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function yazdir(){
+  buildPrint();
+  window.print();
+}
+
+function buildPrint(){
+  const nt=G.filter(g=>g.odeme==="nakit").reduce((s,g)=>s+g.fiyat*g.adet,0);
+  const kt=G.filter(g=>g.odeme==="kk").reduce((s,g)=>s+g.fiyat*g.adet,0);
+  const simdi=new Date().toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"});
+  const satirlar=(liste)=>liste.map(g=>`<tr>
+    <td>${new Date(g.tarih).toLocaleDateString("tr-TR")}</td>
+    <td>${g.urun}</td>
+    <td>${g.kategori}</td>
+    <td class="r">${g.adet}</td>
+    <td class="r">₺${fmt(g.fiyat)}</td>
+    <td class="r bold">₺${fmt(g.fiyat*g.adet)}</td>
+  </tr>`).join("");
+  const tablo=(baslik,liste,top)=>liste.length===0?"":`
+    <div class="pt-section">
+      <div class="pt-section-baslik">${baslik}</div>
+      <table>
+        <thead><tr><th>Tarih</th><th>Açıklama</th><th>Kategori</th><th class="r">Adet</th><th class="r">Birim ₺</th><th class="r">Toplam ₺</th></tr></thead>
+        <colgroup><col class='col-tarih'><col class='col-urun'><col class='col-kat'><col class='col-adet'><col class='col-birim'><col class='col-top'></colgroup><tbody>${satirlar(liste)}</tbody>
+        <tfoot><tr class="toplam-row"><td colspan="5" class="bold">TOPLAM</td><td class="r bold">₺${fmt(top)}</td></tr></tfoot>
+      </table>
+    </div>`;
+  document.getElementById("print-bolum").innerHTML=`<div class="pt">
+    <div class="pt-ust">
+      <div><div class="pt-logo">Gider Takibi</div><div style="font-size:11px;color:#555;margin-top:3px">${G.length} kayıt</div></div>
+      <div class="pt-tarih">Tarih: ${simdi}</div>
+    </div>
+    <div class="pt-ozet">
+      <div class="pt-ozet-kart"><div class="pt-ozet-etiket">💵 Nakit Toplam</div><div class="pt-ozet-rakam">₺${fmt(nt)}</div></div>
+      <div class="pt-ozet-kart"><div class="pt-ozet-etiket">💳 Kredi Kartı Toplam</div><div class="pt-ozet-rakam">₺${fmt(kt)}</div></div>
+      <div class="pt-ozet-kart gt"><div class="pt-ozet-etiket">Genel Toplam</div><div class="pt-ozet-rakam">₺${fmt(nt+kt)}</div></div>
+    </div>
+    ${tablo("💵 NAKİT GİDERLER",G.filter(g=>g.odeme==="nakit"),nt)}
+    ${tablo("💳 KREDİ KARTI GİDERLERİ",G.filter(g=>g.odeme==="kk"),kt)}
+  </div>`;
+}
+
+function ghDurumGuncelle() {
+  const el = document.getElementById("gh-durum");
+  if (ghAyar.token && ghAyar.owner && ghAyar.repo) {
+    el.innerHTML = '✅ <strong>' + ghAyar.owner + '/' + ghAyar.repo + '</strong> — otomatik yedekleme aktif';
+    el.style.color = '#16a34a';
+  } else {
+    el.textContent = '⚙️ GitHub yedekleme ayarlanmadı';
+    el.style.color = '#a8a29e';
+  }
+}
+
+function ghModalAc() {
+  document.getElementById("gh-owner").value = ghAyar.owner || '';
+  document.getElementById("gh-repo").value = ghAyar.repo || '';
+  document.getElementById("gh-token").value = ghAyar.token || '';
+  document.getElementById("gh-ov").classList.remove("gizle");
+}
+function ghModalKapat() { document.getElementById("gh-ov").classList.add("gizle"); }
+
+async function ghTest() {
+  const owner = document.getElementById("gh-owner").value.trim();
+  const repo = document.getElementById("gh-repo").value.trim();
+  const token = document.getElementById("gh-token").value.trim();
+  if (!owner || !repo || !token) { bildir("❌ Tüm alanları doldurun", "#dc2626"); return; }
+  bildir("🔄 Test ediliyor…", "#2563eb");
+  try {
+    const res = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
+      headers:{"Authorization":"token "+token,"Accept":"application/vnd.github.v3+json"}
+    });
+    if (res.ok) {
+      ghAyar = {token, owner, repo, sha: ghAyar.sha || null};
+      localStorage.setItem(GH_KEY, JSON.stringify(ghAyar));
+      ghModalKapat();
+      ghDurumGuncelle();
+      bildir("✅ Bağlantı başarılı! İlk yedek alınıyor…");
+      await githubYaz(false);
+    } else if (res.status === 401) {
+      bildir("❌ Token hatalı", "#dc2626");
+    } else if (res.status === 404) {
+      bildir("❌ Repo bulunamadı", "#dc2626");
+    } else {
+      bildir("❌ Hata: " + res.status, "#dc2626");
+    }
+  } catch(e) { bildir("❌ Bağlantı hatası", "#dc2626"); }
+}
+
+function ghSifirla() {
+  if (!confirm("GitHub bağlantısı kaldırılsın mı?")) return;
+  ghAyar = {};
+  localStorage.removeItem(GH_KEY);
+  ghModalKapat();
+  ghDurumGuncelle();
+  bildir("GitHub bağlantısı kaldırıldı", "#78716c");
+}
+
+function render(){
+  const nt=G.filter(g=>g.odeme==="nakit").reduce((s,g)=>s+g.fiyat*g.adet,0);
+  const kt=G.filter(g=>g.odeme==="kk").reduce((s,g)=>s+g.fiyat*g.adet,0);
+  document.getElementById("nakit-top").textContent="₺"+fmtK(nt);
+  document.getElementById("kk-top").textContent="₺"+fmtK(kt);
+  document.getElementById("genel-top").textContent="₺"+fmtK(nt+kt);
+  document.getElementById("kayit-say").textContent=G.length+" kayıt";
+
+  ["tumu","nakit","kk"].forEach(s=>{
+    const el=document.getElementById("s-"+s);
+    el.className="sekme"+(s==="nakit"?" nakit":s==="kk"?" kk":"")+(aktifSekme===s?" aktif":"");
+  });
+
+  let F=aktifSekme==="tumu"?G:G.filter(g=>g.odeme===aktifSekme);
+  if(filterKat!=="Tümü") F=F.filter(g=>g.kategori===filterKat);
+
+  document.getElementById("filtre-row").innerHTML=["Tümü",...KATS.map(k=>k.ad)].map(k=>{
+    const kat=KATS.find(x=>x.ad===k);const a=filterKat===k;
+    return `<button class="filtre-btn ${a?"aktif":""}" style="${a&&kat?`background:${kat.renk};border-color:${kat.renk}`:""}" onclick="filtreSec('${k}')">${kat?kat.emoji+" "+k:k}</button>`;
+  }).join("");
+
+  if(!F.length){
+    document.getElementById("liste").innerHTML=`<div class="bos-kutu"><div style="font-size:36px;margin-bottom:10px">🧾</div><p style="font-size:14px">Kayıt yok.</p><p style="font-size:12px;margin-top:6px;color:#ccc">+ butonuna dokun.</p></div>`;
+    return;
+  }
+  const gr={};F.forEach(g=>{if(!gr[g.tarih])gr[g.tarih]=[];gr[g.tarih].push(g);});
+  document.getElementById("liste").innerHTML=Object.keys(gr).sort((a,b)=>b.localeCompare(a)).map(gun=>{
+    const gt=gr[gun].reduce((s,g)=>s+g.fiyat*g.adet,0);
+    return `<div class="gun-baslik"><span>${tarihStr(gun)}</span><span>₺${fmt(gt)}</span></div>`
+    +gr[gun].map(g=>{const kat=katBul(g.kategori);const t=g.fiyat*g.adet;return `
+      <div class="kart">
+        <div class="kart-ikon" style="background:${kat.renk}18">${kat.emoji}</div>
+        <div class="kart-orta">
+          <div class="kart-urun">${g.urun}</div>
+          <div class="kart-alt">
+            <span class="kat-badge" style="color:${kat.renk};background:${kat.renk}15">${g.kategori}</span>
+            <span class="odeme-badge ${g.odeme}">${g.odeme==="nakit"?"💵 Nakit":"💳 Kredi K."}</span>
+            ${g.adet>1?`<span class="adet-tag">×${g.adet}</span>`:""}
+          </div>
+        </div>
+        <div class="kart-sag">
+          <div class="kart-fiyat">₺${fmt(t)}</div>
+          ${g.adet>1?`<div class="kart-birim">₺${fmt(g.fiyat)}/ad.</div>`:""}
+          <button class="sil-btn" onclick="silSor('${g.id}')">×</button>
+        </div>
+      </div>`;}).join("");
+  }).join("");
+}
+render();
+ghDurumGuncelle();
+
+// Service Worker (offline çalışma)
+if ('serviceWorker' in navigator) {
+  const swCode = `
+    const CACHE = 'gider-v1';
+    self.addEventListener('install', e => {
+      e.waitUntil(caches.open(CACHE).then(c => c.addAll([self.location.pathname])));
+      self.skipWaiting();
+    });
+    self.addEventListener('fetch', e => {
+      e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).catch(() => caches.match(e.request))));
+    });
+  `;
+  const blob = new Blob([swCode], {type:'application/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(()=>{});
+}
+
+// Android: Ana ekrana ekle
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  document.getElementById('install-banner').style.display = 'flex';
+});
+function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => {
+    deferredPrompt = null;
+    document.getElementById('install-banner').style.display = 'none';
+  });
+}
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').style.display = 'none';
+});
+</script>
+<!-- GitHub Ayarlar Modal -->
+<div class="overlay gizle" id="gh-ov" onclick="ghModalKapat()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-baslik">🐙 GitHub Yedekleme</div>
+    <div style="font-size:12px;color:#78716c;margin-bottom:16px;line-height:1.6">Her gider girişinde otomatik olarak GitHub reponuza yedeklenir.</div>
+
+    <label class="label">GitHub Kullanıcı Adı</label>
+    <input class="input" id="gh-owner" placeholder="kullanici-adiniz">
+
+    <label class="label">Repo Adı</label>
+    <input class="input" id="gh-repo" placeholder="gider-takibi">
+
+    <label class="label">Personal Access Token</label>
+    <input class="input" id="gh-token" type="password" placeholder="ghp_xxxxxxxxxxxx">
+    <div style="font-size:11px;color:#a8a29e;margin-top:6px;line-height:1.5">
+      Token almak için: GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic) → <strong>repo</strong> yetkisi seçin.
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:20px">
+      <button onclick="ghModalKapat()" style="flex:1;padding:12px;border:1.5px solid #e5e3de;border-radius:10px;background:#fff;cursor:pointer;font-family:inherit;font-size:14px;">İptal</button>
+      <button onclick="ghTest()" style="flex:1;padding:12px;border:none;border-radius:10px;background:#2563eb;color:#fff;cursor:pointer;font-family:inherit;font-size:14px;font-weight:600;">Test Et & Kaydet</button>
+    </div>
+    <button onclick="ghSifirla()" style="width:100%;margin-top:10px;padding:10px;border:none;background:none;color:#dc2626;font-size:12px;cursor:pointer;font-family:inherit;">Bağlantıyı kaldır</button>
+  </div>
+</div>
+
+<!-- Ana ekrana ekle banner (Android) -->
+<div id="install-banner" style="display:none;position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1c1917;color:#fff;border-radius:14px;padding:12px 18px;align-items:center;gap:12px;font-size:13px;box-shadow:0 4px 20px rgba(0,0,0,0.3);z-index:200;max-width:320px;width:90%">
+  <span>📲 Uygulamayı ana ekrana ekle</span>
+  <button onclick="installApp()" style="background:#fff;color:#1c1917;border:none;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;font-size:12px;white-space:nowrap">Ekle</button>
+  <button onclick="this.parentElement.style.display='none'" style="background:none;border:none;color:#a8a29e;font-size:18px;cursor:pointer;padding:0">×</button>
+</div>
+
+<!-- iOS ipucu (Safari) -->
+<div id="ios-tip" style="display:none;position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1c1917;color:#fff;border-radius:14px;padding:14px 18px;font-size:13px;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,0.3);z-index:200;max-width:300px;width:90%;line-height:1.6">
+  Ana ekrana eklemek için:<br><strong>Safari → Paylaş →</strong> Ana Ekrana Ekle
+  <button onclick="this.parentElement.style.display='none'" style="display:block;margin:10px auto 0;background:rgba(255,255,255,0.15);border:none;color:#fff;border-radius:8px;padding:6px 16px;cursor:pointer;font-size:12px">Tamam</button>
+</div>
+
+<script>
+// iOS Safari tespiti
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+const isStandalone = window.navigator.standalone;
+if (isIOS && isSafari && !isStandalone) {
+  setTimeout(() => { document.getElementById('ios-tip').style.display = 'block'; }, 2000);
+}
+</script>
+</body>
+</html>
