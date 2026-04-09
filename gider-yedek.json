@@ -1,15 +1,5 @@
 {
   "versiyon": 1,
-  "tarih": "2026-04-09T02:56:15.993Z",
-  "kayitlar": [
-    {
-      "id": "1774655821225",
-      "urun": "mazot",
-      "kategori": "Market",
-      "odeme": "kk",
-      "adet": 1,
-      "fiyat": 25000,
-      "tarih": "2026-03-27"
-    }
-  ]
+  "tarih": "2026-04-09T02:56:25.107Z",
+  "kayitlar": []
 }
